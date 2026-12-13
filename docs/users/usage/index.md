@@ -242,6 +242,7 @@ context.
 | `^n`         | Creates a new work item                                                     | Main Screen                                                             |
 | `y`          | Copy the work item key                                                      | Main Screen                                                             |
 | `^c`         | Copy the work item URL                                                      | Main Screen                                                             |
+| `ctrl+shift+c` | Start Copilot CLI for the selected work item                                | Main Screen                                                             |
 | `f`          | Filter work items in the search results table                               | Search Results Table                                                    |
 | `[`          | Go to the previous page                                                     | Search Results Table                                                    |
 | `]`          | Go to the next page                                                         | Search Results Table                                                    |
@@ -324,6 +325,7 @@ context.
 | `f7`                | Shows the recent history                                 |         |
 | `^k`                | Copy the work item key                                   |         |
 | `^j`                | Copy the work item URL                                   |         |
+| `ctrl+shift+c`      | Start Copilot CLI for the selected work item             |         |
 | `^g`                | Creates a Git branch for a work item                     |         |
 | `.`                 | Filter work items in the search results table            |         |
 | `alt+left`          | Go to the previous page                                  |         |

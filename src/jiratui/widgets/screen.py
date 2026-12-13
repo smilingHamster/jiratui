@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 import logging
+import subprocess
 
 from dateutil.parser import isoparse  # type:ignore[import-untyped]
 from textual import on
@@ -15,6 +16,7 @@ from jiratui.actions.constants import SupportedActions
 from jiratui.actions.keys import get_application_key_bindings
 from jiratui.api_controller.controller import APIController, APIControllerResponse
 from jiratui.constants import FULL_TEXT_SEARCH_DEFAULT_MINIMUM_TERM_LENGTH, LOGGER_NAME
+from jiratui.copilot import create_ticket_workspace
 from jiratui.models import (
     IssueType,
     JiraBaseIssue,
@@ -24,6 +26,7 @@ from jiratui.models import (
     WorkItemArchivalSyncResponse,
     WorkItemsSearchOrderBy,
 )
+from jiratui.utils.adf import convert_adf_to_markdown
 from jiratui.utils.history import HistoryEntry
 from jiratui.utils.logging import JiraTUILogger
 from jiratui.utils.search import build_jql_query, get_work_item_search_fields
@@ -133,6 +136,7 @@ class MainScreen(Actionable, Screen):
         SupportedActions.FOCUS_WORK_ITEM_SUBTASKS_TAB,
         SupportedActions.COPY_ISSUE_KEY,
         SupportedActions.COPY_ISSUE_URL,
+        SupportedActions.START_COPILOT,
         SupportedActions.SEARCH,
         SupportedActions.FIND_BY_TEXT,
         SupportedActions.CREATE_WORK_ITEM,
@@ -1202,6 +1206,74 @@ class MainScreen(Actionable, Screen):
         if (table := self.search_results_table) and table.current_work_item_key:
             self.app.copy_to_clipboard(self.search_results_table.current_work_item_key)
             self.notify('Work item Key copied!')
+
+    async def action_start_copilot(self) -> None:
+        """Launch Copilot CLI in the workspace for the selected Jira work item."""
+        table = self.search_results_table
+        if not table or not table.current_work_item_key:
+            self.notify(
+                'Select a work item before starting Copilot.',
+                title='Copilot',
+                severity='error',
+            )
+            return
+
+        work_item_key = table.current_work_item_key
+        work_item = self.issue_info_container.issue
+        if not work_item or work_item.key != work_item_key:
+            try:
+                response = await self.api.get_issue(issue_id_or_key=work_item_key)
+            except Exception as error:
+                self.notify(
+                    f'Unable to retrieve {work_item_key} for Copilot: {error}',
+                    title='Copilot',
+                    severity='error',
+                )
+                return
+            if not response.success or not response.result or not response.result.issues:
+                self.notify(
+                    f'Unable to retrieve details for {work_item_key}.',
+                    title='Copilot',
+                    severity='error',
+                )
+                return
+            work_item = response.result.issues[0]
+
+        description = work_item.description
+        if isinstance(description, dict):
+            description = convert_adf_to_markdown(description)
+        prompt = (
+            f'Work on Jira ticket {work_item.key}: {work_item.summary}\n\n'
+            f'Description:\n{description or ""}'
+        )
+
+        try:
+            workspace = create_ticket_workspace(work_item.key, work_item.summary)
+            with self.app.suspend():
+                result = subprocess.run(
+                    ['copilot', '--interactive', prompt],
+                    cwd=workspace,
+                    check=False,
+                )
+        except FileNotFoundError:
+            self.notify(
+                'Could not find the "copilot" executable. Install Copilot CLI and ensure it is on PATH.',
+                title='Copilot',
+                severity='error',
+            )
+        except OSError as error:
+            self.notify(
+                f'Unable to launch Copilot CLI: {error}',
+                title='Copilot',
+                severity='error',
+            )
+        else:
+            if result.returncode:
+                self.notify(
+                    f'Copilot CLI exited with status {result.returncode}.',
+                    title='Copilot',
+                    severity='error',
+                )
 
     def action_create_git_branch(self) -> None:
         """Opens up a modal screen to allow the user to create Git branches."""

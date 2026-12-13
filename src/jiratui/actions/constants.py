@@ -18,6 +18,7 @@ class SupportedActions(Enum):
     COPY_CONTENT = 'copy_content'
     COPY_ISSUE_KEY = 'copy_issue_key'
     COPY_ISSUE_URL = 'copy_issue_url'
+    START_COPILOT = 'start_copilot'
     CREATE_GIT_BRANCH = 'create_git_branch'
     CREATE_WORK_ITEM = 'create_work_item'
     CREATE_WORK_ITEM_SUBTASK = 'create_work_item_subtask'
@@ -266,6 +267,12 @@ KEY_BINDINGS_LEGACY = {
         'show': True,
         'description': '\u2398 URL',
         'tooltip': 'Copy the work item URL',
+    },
+    SupportedActions.START_COPILOT.value: {
+        'keys': ['ctrl+shift+c'],
+        'show': True,
+        'description': 'Copilot',
+        'tooltip': 'Start Copilot CLI for the selected work item',
     },
     SupportedActions.CREATE_GIT_BRANCH.value: {
         'keys': ['ctrl+g'],
@@ -766,6 +773,12 @@ KEY_BINDINGS_STANDARD = {
         'show': True,
         'description': '\u2398 URL',
         'tooltip': 'Copy the work item URL',
+    },
+    SupportedActions.START_COPILOT.value: {
+        'keys': ['ctrl+shift+c'],
+        'show': True,
+        'description': 'Copilot',
+        'tooltip': 'Start Copilot CLI for the selected work item',
     },
     SupportedActions.COPY_CONTENT.value: {
         'keys': ['c'],
